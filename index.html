@@ -1,0 +1,554 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Game Boy Advance SP – Pixels & Brains</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      background: radial-gradient(circle at top, #3ec5ff 0, #111827 55%, #020617 100%);
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: #e5e7eb;
+    }
+
+    .wrapper {
+      width: 980px;
+      max-width: 100%;
+      padding: 24px 24px 32px;
+      border-radius: 24px;
+      background: rgba(15, 23, 42, 0.9);
+      box-shadow:
+        0 20px 40px rgba(0, 0, 0, 0.6),
+        0 0 0 1px rgba(148, 163, 184, 0.2);
+      backdrop-filter: blur(12px);
+      position: relative;
+      overflow: hidden;
+    }
+
+    h1 {
+      font-size: 1.9rem;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: #f97316;
+      text-shadow: 0 0 12px rgba(248, 250, 252, 0.3);
+      margin-bottom: 4px;
+    }
+
+    .subtitle {
+      font-size: 0.9rem;
+      color: #9ca3af;
+      margin-bottom: 14px;
+    }
+
+    .subtitle span {
+      color: #facc15;
+      font-weight: 600;
+    }
+
+    #game-container {
+      position: relative;
+      border-radius: 18px;
+      overflow: hidden;
+      border: 2px solid #334155;
+      box-shadow: inset 0 0 0 1px rgba(15, 23, 42, 0.9);
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: auto;
+      background: linear-gradient(#53b6ff 0, #8ed5ff 40%, #6b7280 41%, #4b5563 100%);
+      image-rendering: pixelated;
+    }
+
+    #info-panel {
+      position: absolute;
+      inset: auto 16px 16px 16px;
+      background: rgba(15, 23, 42, 0.96);
+      border-radius: 16px;
+      padding: 16px 18px 14px;
+      border: 1px solid #4b5563;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.7);
+      pointer-events: auto;
+      transform-origin: bottom center;
+      transform: translateY(120%) scale(0.96);
+      opacity: 0;
+      transition: opacity 0.22s ease-out, transform 0.22s ease-out;
+    }
+
+    #info-panel.visible {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+
+    #info-panel h2 {
+      font-size: 1.05rem;
+      margin-bottom: 6px;
+      color: #f97316;
+    }
+
+    #info-panel p {
+      font-size: 0.88rem;
+      line-height: 1.4;
+      color: #e5e7eb;
+      margin-bottom: 10px;
+    }
+
+    #info-panel .tagline {
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.14em;
+      color: #9ca3af;
+      margin-bottom: 3px;
+    }
+
+    #close-info {
+      border: none;
+      border-radius: 999px;
+      padding: 6px 14px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      background: linear-gradient(90deg, #22c55e, #a3e635);
+      color: #022c22;
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(34, 197, 94, 0.5);
+      float: right;
+    }
+
+    #close-info:active {
+      transform: translateY(1px);
+      box-shadow: 0 2px 6px rgba(34, 197, 94, 0.45);
+    }
+
+    .legend {
+      margin-top: 10px;
+      font-size: 0.8rem;
+      color: #9ca3af;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+    }
+
+    .legend span {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 4px;
+      background: #fbbf24;
+      box-shadow: 0 0 8px rgba(250, 204, 21, 0.8);
+    }
+
+    .player-swatch {
+      width: 12px;
+      height: 12px;
+      border-radius: 3px;
+      background: #dc2626;
+      box-shadow: 0 0 6px rgba(248, 113, 113, 0.7);
+    }
+
+    @media (max-width: 720px) {
+      .wrapper {
+        padding: 16px 12px 20px;
+        border-radius: 0;
+      }
+      h1 {
+        font-size: 1.3rem;
+      }
+      .subtitle {
+        font-size: 0.8rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrapper">
+    <h1>Game Boy Advance SP – Childhood Played in Pixels</h1>
+    <p class="subtitle">
+      Use <span>⬅ ➡</span> to move, <span>Space</span> to jump. Hit the glowing <span>?</span> blocks to unlock ideas.
+    </p>
+
+    <div id="game-container">
+      <canvas id="game" width="920" height="420"></canvas>
+
+      <div id="info-panel">
+        <div class="tagline">Unlocked Thought</div>
+        <h2 id="info-title">Title</h2>
+        <p id="info-text">
+          Text
+        </p>
+        <button id="close-info">Close &amp; Keep Playing</button>
+      </div>
+    </div>
+
+    <div class="legend">
+      <span><span class="player-swatch"></span> You (tiny red pixel-kid)</span>
+      <span><span class="dot"></span> Question block = research insight</span>
+      <span>Collect all blocks to see how play, memory &amp; friendship connect.</span>
+    </div>
+  </div>
+
+  <script>
+    // --- Canvas + core setup ---
+    const canvas = document.getElementById("game");
+    const ctx = canvas.getContext("2d");
+
+    const W = canvas.width;
+    const H = canvas.height;
+
+    const gravity = 0.6;
+    const friction = 0.8;
+
+    const keys = {
+      left: false,
+      right: false,
+      jump: false,
+    };
+
+    const player = {
+      x: 80,
+      y: 260,
+      w: 26,
+      h: 30,
+      vx: 0,
+      vy: 0,
+      speed: 2.3,
+      maxSpeed: 4,
+      onGround: false,
+      jumpStrength: 11,
+    };
+
+    const groundHeight = 90;
+
+    // Simple platforms (x, y, width, height)
+    const platforms = [
+      { x: 0, y: H - groundHeight, w: W, h: groundHeight },        // main ground
+      { x: 140, y: 280, w: 120, h: 12 },
+      { x: 340, y: 230, w: 150, h: 12 },
+      { x: 580, y: 260, w: 140, h: 12 },
+      { x: 780, y: 210, w: 90, h: 12 },
+    ];
+
+    // Info blocks: Mario-style ? blocks that reveal essay info
+    const blocks = [
+      {
+        x: 180,
+        y: 220,
+        size: 28,
+        hit: false,
+        title: "A Pocket-Sized World",
+        text:
+          "The Game Boy Advance SP was a small, flip-style handheld built from light plastic with a bright screen and a rechargeable battery. Mine was a scratched gray hand-me-down from my brother that felt like a private world I could fold shut with a click, even though over 80 million GBA systems were sold worldwide.",
+      },
+      {
+        x: 410,
+        y: 170,
+        size: 28,
+        hit: false,
+        title: "From Delhi to Millions",
+        text:
+          "Afternoons spent trading the console with my friend Karan in Delhi felt personal, but they echoed a much larger pattern: tens of millions of Game Boy Advance systems sold globally and nearly nine out of ten U.S. teens reporting access to a game system at home. Mario’s universe – characters, music, levels – became a shared language for kids everywhere.",
+      },
+      {
+        x: 620,
+        y: 200,
+        size: 28,
+        hit: false,
+        title: "Platformers & Plastic Brains",
+        text:
+          "Neuroscientist Simone Kühn asked non-gamers to play Super Mario 64 for about 30 minutes a day over two months. Brain scans showed growth in regions linked to memory, planning, and movement, suggesting that exploring 3D levels, remembering layouts, and timing jumps can literally reshape the brain’s structure rather than just “wasting time.”",
+      },
+      {
+        x: 805,
+        y: 150,
+        size: 28,
+        hit: false,
+        title: "When Violence Spreads Through Play",
+        text:
+          "Psychologist Tobias Greitemeyer followed people over time and found that violent video games don’t just affect the player; they also work through friend groups. Participants whose friends played a lot of violent games later showed higher aggression, even after controlling for their own starting behavior, hinting that what your friends play can nudge how you act.",
+      },
+    ];
+
+    // Info panel DOM
+    const panel = document.getElementById("info-panel");
+    const panelTitle = document.getElementById("info-title");
+    const panelText = document.getElementById("info-text");
+    const closeBtn = document.getElementById("close-info");
+
+    let panelVisible = false;
+    let gamePaused = false;
+
+    function showPanel(block) {
+      panelTitle.textContent = block.title;
+      panelText.textContent = block.text;
+      panel.classList.add("visible");
+      panelVisible = true;
+      gamePaused = true;
+    }
+
+    function hidePanel() {
+      panel.classList.remove("visible");
+      panelVisible = false;
+      gamePaused = false;
+    }
+
+    closeBtn.addEventListener("click", hidePanel);
+
+    // --- Input handling ---
+    window.addEventListener("keydown", (e) => {
+      if (e.code === "ArrowLeft" || e.code === "KeyA") keys.left = true;
+      if (e.code === "ArrowRight" || e.code === "KeyD") keys.right = true;
+      if (e.code === "Space" || e.code === "ArrowUp") {
+        keys.jump = true;
+        if (player.onGround && !panelVisible) {
+          player.vy = -player.jumpStrength;
+          player.onGround = false;
+        }
+      }
+
+      // Quick close of info panel with Escape or Enter
+      if (panelVisible && (e.code === "Escape" || e.code === "Enter")) {
+        hidePanel();
+      }
+    });
+
+    window.addEventListener("keyup", (e) => {
+      if (e.code === "ArrowLeft" || e.code === "KeyA") keys.left = false;
+      if (e.code === "ArrowRight" || e.code === "KeyD") keys.right = false;
+      if (e.code === "Space" || e.code === "ArrowUp") keys.jump = false;
+    });
+
+    // --- Physics + collision helpers ---
+    function rectsOverlap(a, b) {
+      return !(
+        a.x + a.w < b.x ||
+        a.x > b.x + b.w ||
+        a.y + a.h < b.y ||
+        a.y > b.y + b.h
+      );
+    }
+
+    function update() {
+      if (!gamePaused) {
+        // Horizontal movement
+        if (keys.left) {
+          player.vx -= player.speed;
+        } else if (keys.right) {
+          player.vx += player.speed;
+        } else {
+          player.vx *= friction;
+        }
+
+        // Clamp speed
+        if (player.vx > player.maxSpeed) player.vx = player.maxSpeed;
+        if (player.vx < -player.maxSpeed) player.vx = -player.maxSpeed;
+
+        // Apply gravity
+        player.vy += gravity;
+
+        // Move
+        player.x += player.vx;
+        player.y += player.vy;
+
+        // World bounds
+        if (player.x < 0) player.x = 0;
+        if (player.x + player.w > W) player.x = W - player.w;
+
+        player.onGround = false;
+
+        // Platform collisions
+        for (const p of platforms) {
+          if (
+            player.x < p.x + p.w &&
+            player.x + player.w > p.x &&
+            player.y < p.y + p.h &&
+            player.y + player.h > p.y
+          ) {
+            // Determine where we came from: simple vertical resolution
+            if (player.vy > 0 && player.y + player.h - player.vy <= p.y + 4) {
+              // Land on top
+              player.y = p.y - player.h;
+              player.vy = 0;
+              player.onGround = true;
+            } else if (player.vy < 0 && player.y - player.vy >= p.y + p.h - 4) {
+              // Hit underside of platform
+              player.y = p.y + p.h;
+              player.vy = 0;
+            } else {
+              // Side collision
+              if (player.vx > 0) {
+                player.x = p.x - player.w;
+              } else if (player.vx < 0) {
+                player.x = p.x + p.w;
+              }
+              player.vx = 0;
+            }
+          }
+        }
+
+        // Block collisions (trigger on upward bump)
+        for (const b of blocks) {
+          if (b.hit) continue;
+          const blockRect = { x: b.x, y: b.y, w: b.size, h: b.size };
+          const playerRect = { x: player.x, y: player.y, w: player.w, h: player.h };
+
+          if (rectsOverlap(playerRect, blockRect)) {
+            // Only treat as "hit" if player reaches the bottom of the block while jumping up
+            const touchingFromBelow =
+              player.vy < 0 && player.y > b.y + b.size / 2;
+
+            const touchingFromSideOrTop =
+              player.vy >= 0 || player.y + player.h <= b.y + 4;
+
+            if (touchingFromBelow || touchingFromSideOrTop) {
+              b.hit = true;
+              player.vy = 0.5; // small bounce
+              showPanel(b);
+            }
+          }
+        }
+      }
+
+      draw();
+      requestAnimationFrame(update);
+    }
+
+    // --- Drawing ---
+    function drawBackground() {
+      // Sky is done by CSS gradient on canvas, but we add some pixel clouds/hills.
+
+      // Hills
+      ctx.fillStyle = "#16a34a";
+      ctx.beginPath();
+      ctx.moveTo(-40, H - groundHeight);
+      ctx.quadraticCurveTo(80, 260, 220, H - groundHeight);
+      ctx.fill();
+
+      ctx.beginPath();
+      ctx.moveTo(180, H - groundHeight);
+      ctx.quadraticCurveTo(360, 250, 540, H - groundHeight);
+      ctx.fill();
+
+      ctx.beginPath();
+      ctx.moveTo(520, H - groundHeight);
+      ctx.quadraticCurveTo(720, 240, 960, H - groundHeight);
+      ctx.fill();
+
+      // Pixel clouds
+      function cloud(x, y, w, h) {
+        ctx.fillStyle = "#f9fafb";
+        ctx.fillRect(x, y, w, h);
+        ctx.fillRect(x - w * 0.3, y + h * 0.3, w * 0.7, h * 0.7);
+        ctx.fillRect(x + w * 0.5, y + h * 0.2, w * 0.6, h * 0.8);
+      }
+
+      cloud(80, 50, 36, 16);
+      cloud(320, 30, 42, 18);
+      cloud(620, 45, 34, 14);
+    }
+
+    function drawPlatforms() {
+      for (const p of platforms) {
+        // Top surface
+        ctx.fillStyle = "#4b5563";
+        ctx.fillRect(p.x, p.y, p.w, p.h);
+
+        // Highlight top edge
+        ctx.fillStyle = "#9ca3af";
+        ctx.fillRect(p.x, p.y, p.w, 3);
+
+        // Dark underside
+        ctx.fillStyle = "#111827";
+        ctx.fillRect(p.x, p.y + p.h - 3, p.w, 3);
+      }
+    }
+
+    function drawBlocks() {
+      blocks.forEach((b, index) => {
+        const t = performance.now() / 260 + index;
+        const floatOffset = Math.sin(t) * 3;
+
+        const x = b.x;
+        const y = b.y + floatOffset;
+        const s = b.size;
+
+        ctx.save();
+        ctx.translate(0, floatOffset);
+
+        // Glow
+        if (!b.hit) {
+          ctx.shadowColor = "#facc15";
+          ctx.shadowBlur = 18;
+        } else {
+          ctx.shadowColor = "#6b7280";
+          ctx.shadowBlur = 8;
+        }
+
+        // Block body
+        ctx.fillStyle = b.hit ? "#6b7280" : "#fbbf24";
+        ctx.fillRect(x, y, s, s);
+
+        // Border
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = "#1f2933";
+        ctx.strokeRect(x + 1, y + 1, s - 2, s - 2);
+
+        // Question mark
+        ctx.shadowBlur = 0;
+        ctx.fillStyle = b.hit ? "#e5e7eb" : "#78350f";
+        ctx.font = "bold 18px monospace";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText("?", x + s / 2, y + s / 2 + 1);
+
+        ctx.restore();
+      });
+    }
+
+    function drawPlayer() {
+      // Body
+      ctx.fillStyle = "#dc2626";
+      ctx.fillRect(player.x, player.y, player.w, player.h);
+
+      // Hat
+      ctx.fillStyle = "#991b1b";
+      ctx.fillRect(player.x - 2, player.y - 6, player.w + 4, 8);
+
+      // Face
+      ctx.fillStyle = "#fde68a";
+      ctx.fillRect(player.x + 4, player.y + 6, player.w - 8, 10);
+
+      // Simple eye
+      ctx.fillStyle = "#111827";
+      ctx.fillRect(player.x + player.w - 10, player.y + 8, 3, 3);
+    }
+
+    function draw() {
+      ctx.clearRect(0, 0, W, H);
+      drawBackground();
+      drawPlatforms();
+      drawBlocks();
+      drawPlayer();
+    }
+
+    // Start loop
+    update();
+  </script>
+</body>
+</html>
